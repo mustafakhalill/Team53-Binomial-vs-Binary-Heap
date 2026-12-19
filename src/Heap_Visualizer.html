@@ -1,0 +1,749 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Team 53 · Binomial Heap vs Binary Heap</title>
+<style>
+:root{
+  --bg:#f6f7f9; --surface:#ffffff; --ink:#191919; --ink2:#5f6368; --line:#e3e5e8;
+  --bin:#257de0; --bnm:#f47230; --cmp:#ffe08a; --ok:#b7ebc6; --del:#f8b4b4; --in:#eef1f5;
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:var(--bg);color:var(--ink)}
+header{background:var(--surface);border-bottom:1px solid var(--line);padding:14px 24px;display:flex;align-items:center;gap:24px;flex-wrap:wrap}
+header h1{font-size:18px;margin:0}
+header .sub{color:var(--ink2);font-size:13px}
+nav{display:flex;gap:4px;margin-left:auto}
+nav button{border:0;background:none;padding:8px 14px;border-radius:8px;font-size:14px;cursor:pointer;color:var(--ink2)}
+nav button.active{background:#e8f0fc;color:var(--bin);font-weight:600}
+main{padding:20px 24px;max-width:1400px;margin:0 auto}
+.tab{display:none}.tab.active{display:block}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.controls{margin-bottom:14px}
+button.b{border:1px solid var(--line);background:var(--surface);padding:7px 12px;border-radius:8px;font-size:14px;cursor:pointer}
+button.b:hover{border-color:#b9bec5}
+button.p{background:var(--ink);color:#fff;border-color:var(--ink)}
+input[type=number]{width:80px;padding:7px 8px;border:1px solid var(--line);border-radius:8px;font-size:14px}
+.sep{width:1px;height:28px;background:var(--line);margin:0 4px}
+.lbl{font-size:13px;color:var(--ink2)}
+.panels{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:1000px){.panels{grid-template-columns:1fr}}
+.panel h2{font-size:16px;margin:0 0 4px;display:flex;align-items:center;gap:8px}
+.dot{width:10px;height:10px;border-radius:50%;display:inline-block}
+.stats{display:flex;gap:14px;font-size:13px;color:var(--ink2);margin:4px 0 8px;flex-wrap:wrap}
+.stats b{color:var(--ink)}
+.msg{min-height:44px;background:#fafbfc;border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:14px;margin-bottom:8px}
+.view{width:100%;height:430px;border:1px solid var(--line);border-radius:8px;background:#fff;overflow:hidden}
+.view svg{width:100%;height:100%}
+.extra{font-size:13px;color:var(--ink2);margin-top:8px;min-height:20px}
+.extra code{background:#f1f3f5;padding:1px 5px;border-radius:4px;color:var(--ink)}
+.legend{display:flex;gap:14px;font-size:12px;color:var(--ink2);margin-top:10px;flex-wrap:wrap}
+.legend span{display:inline-flex;align-items:center;gap:5px}
+.sw{width:14px;height:14px;border-radius:50%;border:1.5px solid #555;display:inline-block}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:14px 0}
+.tile .big{font-size:28px;font-weight:700}
+.tile .t{font-size:13px;color:var(--ink2)}
+.charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(400px,1fr));gap:14px}
+.chart h3{font-size:14px;margin:0 0 2px}
+.chart .note{font-size:12px;color:var(--ink2);margin-bottom:6px}
+.chart svg{width:100%;height:auto;display:block}
+.tip{position:fixed;pointer-events:none;background:#191919;color:#fff;font-size:12px;padding:6px 8px;border-radius:6px;display:none;z-index:10;line-height:1.5}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--ink2)}
+td.num{text-align:right;font-variant-numeric:tabular-nums}
+.win{font-weight:600}
+#engine{font-size:12px;font-weight:600;padding:3px 10px;border-radius:12px;background:#eef1f5;color:#5f6368}
+#engine.cpp{background:#dff3e4;color:#0b6b2a}
+#btnStop{display:none}
+pre.out{background:#f6f7f9;border:1px solid var(--line);border-radius:8px;padding:10px;font-size:12px;max-height:260px;overflow:auto;white-space:pre-wrap;display:none;margin:10px 0 0}
+.pill{display:inline-block;padding:1px 8px;border-radius:10px;font-size:12px;font-weight:600}
+.pill.g{background:#dff3e4;color:#0b6b2a}.pill.r{background:#fde2e2;color:#9b1c1c}.pill.n{background:#eef1f5;color:#444}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{border:0;background:var(--surface);padding:7px 12px;font-size:14px;cursor:pointer}
+.seg button.on{background:var(--ink);color:#fff}
+h2.sec{font-size:17px;margin:22px 0 10px}
+.small{font-size:13px;color:var(--ink2)}
+ul.tight{margin:6px 0;padding-left:20px}ul.tight li{margin:3px 0}
+</style>
+</head>
+<body>
+<header>
+  <div><h1>Binomial Heap vs Binary Heap</h1><div class="sub">Team 53 · SWE 210 Data Structures and Algorithms · MIU</div></div>
+  <span id="engine">JavaScript copy (offline)</span>
+  <button class="b" id="btnStop">Stop C++ server</button>
+  <nav id="nav">
+    <button data-tab="viz" class="active">Visualizer</button>
+    <button data-tab="bench">Benchmark</button>
+    <button data-tab="cx">Complexity</button>
+    <button data-tab="team">Team</button>
+  </nav>
+</header>
+<main>
+
+<!-- ================= VISUALIZER ================= -->
+<section class="tab active" id="viz">
+  <div class="card controls">
+    <div class="row">
+      <input type="number" id="key" value="8" min="-999" max="999">
+      <button class="b p" id="btnIns">Insert</button>
+      <button class="b" id="btnRnd">Insert random</button>
+      <button class="b" id="btnRnd5">+5 random</button>
+      <button class="b" id="btnExt">Extract-Min</button>
+      <span class="sep"></span>
+      <span class="lbl">Merge with a new heap of</span><input type="number" id="mk" value="5" min="1" max="20"><span class="lbl">random keys</span>
+      <button class="b" id="btnMerge">Merge</button>
+      <span class="sep"></span>
+      <button class="b" id="btnDemo">Demo: 13 keys</button>
+      <button class="b" id="btnClear">Clear</button>
+    </div>
+    <div class="row" style="margin-top:10px">
+      <button class="b" id="btnPlay">Pause</button>
+      <button class="b" id="btnStep">Step</button>
+      <button class="b" id="btnEnd">Skip to end</button>
+      <span class="lbl">Speed</span><input type="range" id="speed" min="1" max="10" value="5">
+      <span class="lbl" id="hint">The same keys go into both heaps. Each panel counts its own work.</span>
+    </div>
+  </div>
+  <div class="panels">
+    <div class="card panel">
+      <h2><span class="dot" style="background:var(--bin)"></span>Binary heap <span class="small">(array, complete binary tree)</span></h2>
+      <div class="stats" id="st0"></div>
+      <div class="msg" id="msg0">Empty heap.</div>
+      <div class="view" id="v0"></div>
+      <div class="extra" id="x0"></div>
+    </div>
+    <div class="card panel">
+      <h2><span class="dot" style="background:var(--bnm)"></span>Binomial heap <span class="small">(linked forest of binomial trees)</span></h2>
+      <div class="stats" id="st1"></div>
+      <div class="msg" id="msg1">Empty heap.</div>
+      <div class="view" id="v1"></div>
+      <div class="extra" id="x1"></div>
+    </div>
+  </div>
+  <div class="legend">
+    <span><i class="sw" style="background:var(--cmp)"></i>being compared</span>
+    <span><i class="sw" style="background:var(--ok)"></i>moved / linked</span>
+    <span><i class="sw" style="background:var(--del)"></i>minimum being removed</span>
+    <span><i class="sw" style="background:var(--in);border-style:dashed"></i>new / incoming keys</span>
+  </div>
+</section>
+
+<!-- ================= BENCHMARK ================= -->
+<section class="tab" id="bench">
+  <div class="card controls">
+    <div class="row">
+      <div class="seg" id="srcSeg"><button data-src="cpp" class="on">C++ results</button><button data-src="js">Browser results</button></div>
+      <span class="sep"></span>
+      <label class="b" style="cursor:pointer;font-size:14px">Load results.json<input type="file" id="fileIn" accept=".json" style="display:none"></label>
+      <span class="sep"></span>
+      <span class="lbl">Run in browser:</span>
+      <label class="lbl"><input type="checkbox" class="sz" value="1000" checked> 1K</label>
+      <label class="lbl"><input type="checkbox" class="sz" value="10000" checked> 10K</label>
+      <label class="lbl"><input type="checkbox" class="sz" value="100000" checked> 100K</label>
+      <label class="lbl"><input type="checkbox" class="sz" value="1000000"> 1M (slow)</label>
+      <button class="b p cppOnly" id="btnRunCpp" style="display:none">Run in C++</button>
+      <button class="b" id="btnRun">Run in browser (JS)</button>
+      <button class="b cppOnly" id="btnTests" style="display:none">Run C++ tests</button>
+      <span class="lbl" id="prog"></span>
+    </div>
+    <div class="small" id="srcNote" style="margin-top:8px"></div>
+    <pre class="out" id="testOut"></pre>
+  </div>
+  <div class="tiles" id="tiles"></div>
+  <div class="charts" id="charts"></div>
+  <h2 class="sec">All results</h2>
+  <div class="card"><table id="resTable"></table></div>
+  <p class="small">Each time is the median of several runs. Setup (building the heaps) is not timed; only the operation itself is. Times are on a log scale, so each grid line is 10× the one below.</p>
+</section>
+
+<!-- ================= COMPLEXITY ================= -->
+<section class="tab" id="cx">
+  <div class="card">
+  <table>
+    <tr><th>Operation</th><th>Binary heap</th><th>Binomial heap</th><th>What our benchmark showed</th></tr>
+    <tr><td><b>Insert</b></td><td>O(log n) <span class="small">sift up</span></td><td>O(log n) worst, <b>O(1) amortized</b> <span class="small">like adding 1 to a binary counter</span></td><td>Binary about 2× faster: no memory allocation, cache-friendly array</td></tr>
+    <tr><td><b>Find-Min</b></td><td><b>O(1)</b> <span class="small">root at index 0</span></td><td>O(log n) <span class="small">scan ≤ log₂n + 1 roots (O(1) if a min pointer is kept)</span></td><td>Binary faster, as theory says</td></tr>
+    <tr><td><b>Extract-Min</b></td><td>O(log n) <span class="small">last item to root, sift down</span></td><td>O(log n) <span class="small">remove min root, reverse children, union</span></td><td>Same Big-O, but binary about 7–9× faster: pointer chasing and cache misses</td></tr>
+    <tr><td><b>Merge (union)</b></td><td>O(n + m) <span class="small">copy arrays, rebuild heap</span></td><td><b>O(log n)</b> <span class="small">link root lists, like binary addition</span></td><td>Binomial wins hugely: about 2,400× faster at 1M keys</td></tr>
+    <tr><td><b>Build from n keys</b></td><td>O(n) <span class="small">bottom-up heapify</span></td><td>O(n) <span class="small">n inserts, O(1) amortized each</span></td><td>Used inside the merge test for the binary heap</td></tr>
+    <tr><td><b>Decrease-Key</b></td><td>O(log n)</td><td>O(log n)</td><td>Not benchmarked (needs node handles); listed for completeness</td></tr>
+    <tr><td><b>Memory</b></td><td>n keys in one array</td><td>n nodes, each with key, degree, child and sibling pointers</td><td>Binomial uses about 4–6× more memory per key</td></tr>
+  </table>
+  </div>
+  <h2 class="sec">Why the timings do not always match Big-O</h2>
+  <div class="card">
+    <ul class="tight">
+      <li><b>Big-O hides constants.</b> Both heaps have O(log n) Extract-Min, but each binomial step follows a pointer to a node somewhere in memory, while the binary heap reads neighbouring array cells.</li>
+      <li><b>Cache locality.</b> The CPU loads memory in 64-byte blocks. An array uses every byte it loads; scattered nodes waste most of each load.</li>
+      <li><b>Allocation.</b> Every binomial insert calls <code>new</code>; the binary heap only grows its vector now and then.</li>
+      <li><b>Where the binomial heap wins, it wins by a lot.</b> Merge is O(log n) against O(n), so the gap grows with n: 7 ms against 0.003 ms at 1M keys.</li>
+      <li><b>Conclusion:</b> use a binary heap as a general priority queue; use a binomial heap when heaps must be merged often (for example, merging task queues of several processors).</li>
+    </ul>
+  </div>
+</section>
+
+<!-- ================= TEAM ================= -->
+<section class="tab" id="team">
+  <div class="card">
+  <table>
+    <tr><th>Part</th><th>Member</th><th>ID</th><th>Presents</th></tr>
+    <tr><td>1</td><td><b>Ahmed Naeem Khalil Ibrahim</b></td><td>2023/06175</td><td>Introduction, priority queues, project goal, live UI demo</td></tr>
+    <tr><td>2</td><td>Ali Mohamed Ismail Bahnasi Shams</td><td>2024/06582</td><td>Binary heap: structure, array formulas, insert, extract-min, merge</td></tr>
+    <tr><td>3</td><td>Mohamed Hany Kamel Abdelfattah</td><td>2025/04499</td><td>Binomial trees and the binomial heap structure</td></tr>
+    <tr><td>4</td><td>Mohannad Tamer Abd El Samea Mohamed Abdelaal</td><td>2024/00774</td><td>Binomial heap operations: link, union, insert, extract-min</td></tr>
+    <tr><td>5</td><td>Seif Tamer Mohamed Fahmy Hamed</td><td>2024/02993</td><td>Benchmark method, results and conclusion</td></tr>
+  </table>
+  </div>
+  <p class="small">C++ code: <code>BinaryHeap.h</code>, <code>BinomialHeap.h</code>, <code>main.cpp</code>. Build with <code>g++ -O2 -std=c++17 main.cpp -o heaps</code>, then run <code>./heaps --bench</code> to regenerate <code>results.json</code> and load it on the Benchmark tab.</p>
+</section>
+</main>
+<div class="tip" id="tip"></div>
+
+<script>
+// ===================================================================
+// C++ benchmark results (from ./heaps --bench, g++ -O2). Replaced when
+// you load a new results.json on the Benchmark tab.
+// ===================================================================
+let CPP_RESULTS = [{"operation": "Insert n", "n": 1000, "binary_ms": 0.017219, "binomial_ms": 0.026678}, {"operation": "FindMin x n", "n": 1000, "binary_ms": 0.000322, "binomial_ms": 0.001573}, {"operation": "ExtractMin x n", "n": 1000, "binary_ms": 0.023537, "binomial_ms": 0.134298}, {"operation": "Merge two heaps", "n": 1000, "binary_ms": 0.007437, "binomial_ms": 9.6e-05}, {"operation": "Mixed workload", "n": 1000, "binary_ms": 0.023326, "binomial_ms": 0.043679}, {"operation": "Insert n", "n": 10000, "binary_ms": 0.12292, "binomial_ms": 0.263886}, {"operation": "FindMin x n", "n": 10000, "binary_ms": 0.002897, "binomial_ms": 0.01285}, {"operation": "ExtractMin x n", "n": 10000, "binary_ms": 0.31341, "binomial_ms": 2.01112}, {"operation": "Merge two heaps", "n": 10000, "binary_ms": 0.064092, "binomial_ms": 0.000159}, {"operation": "Mixed workload", "n": 10000, "binary_ms": 0.281053, "binomial_ms": 0.470627}, {"operation": "Insert n", "n": 100000, "binary_ms": 1.29082, "binomial_ms": 2.73771}, {"operation": "FindMin x n", "n": 100000, "binary_ms": 0.028596, "binomial_ms": 0.154067}, {"operation": "ExtractMin x n", "n": 100000, "binary_ms": 4.62333, "binomial_ms": 32.2794}, {"operation": "Merge two heaps", "n": 100000, "binary_ms": 0.644756, "binomial_ms": 0.000868}, {"operation": "Mixed workload", "n": 100000, "binary_ms": 2.75079, "binomial_ms": 4.9384}, {"operation": "Insert n", "n": 1000000, "binary_ms": 13.276, "binomial_ms": 28.3188}, {"operation": "FindMin x n", "n": 1000000, "binary_ms": 0.285485, "binomial_ms": 1.82949}, {"operation": "ExtractMin x n", "n": 1000000, "binary_ms": 100.824, "binomial_ms": 877.51}, {"operation": "Merge two heaps", "n": 1000000, "binary_ms": 7.2441, "binomial_ms": 0.002923}, {"operation": "Mixed workload", "n": 1000000, "binary_ms": 32.4024, "binomial_ms": 54.1336}];
+
+// ===================================================================
+// Tabs
+// ===================================================================
+document.querySelectorAll('#nav button').forEach(b => b.onclick = () => {
+  document.querySelectorAll('#nav button').forEach(x => x.classList.toggle('active', x === b));
+  document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.id === b.dataset.tab));
+  if (b.dataset.tab === 'bench') renderBench();
+});
+
+// ===================================================================
+// Visualizer models. Each operation records "steps" (snapshots) that
+// the player shows one by one.
+// ===================================================================
+class VisBinaryHeap {
+  constructor(){ this.a = []; }
+  snap(steps, msg, hi = {}, extra = null){ steps.push({arr: this.a.slice(), hi, msg, extra}); }
+  siftUp(i, steps, c){
+    while (i > 0){
+      const p = (i - 1) >> 1;
+      c.cmp++;
+      if (this.a[i] < this.a[p]){
+        this.snap(steps, `Compare ${this.a[i]} with its parent ${this.a[p]}: smaller, so swap.`, {[i]:'cmp',[p]:'cmp'});
+        [this.a[i], this.a[p]] = [this.a[p], this.a[i]]; c.swap++;
+        this.snap(steps, `Swapped. ${this.a[p]} moved up to index ${p}.`, {[p]:'ok'});
+        i = p;
+      } else {
+        this.snap(steps, `Compare ${this.a[i]} with its parent ${this.a[p]}: not smaller, stop.`, {[i]:'cmp',[p]:'cmp'});
+        return;
+      }
+    }
+  }
+  siftDown(i, steps, c){
+    const n = this.a.length;
+    while (true){
+      const l = 2*i+1, r = 2*i+2; let s = i;
+      if (l < n){ c.cmp++; if (this.a[l] < this.a[s]) s = l; }
+      if (r < n){ c.cmp++; if (this.a[r] < this.a[s]) s = r; }
+      const hi = {[i]:'cmp'}; if (l<n) hi[l]='cmp'; if (r<n) hi[r]='cmp';
+      if (s === i){ if (l < n) this.snap(steps, `${this.a[i]} is not larger than its children, stop.`, hi); return; }
+      this.snap(steps, `Smallest of ${this.a[i]} and its children is ${this.a[s]}: swap them.`, hi);
+      [this.a[i], this.a[s]] = [this.a[s], this.a[i]]; c.swap++;
+      this.snap(steps, `Swapped. ${this.a[s]} moved down to index ${s}.`, {[s]:'ok'});
+      i = s;
+    }
+  }
+  insert(k, steps, c){
+    this.a.push(k);
+    this.snap(steps, `Insert ${k}: add it at the end of the array (index ${this.a.length-1}).`, {[this.a.length-1]:'in'});
+    this.siftUp(this.a.length - 1, steps, c);
+    this.snap(steps, `Done. Min is ${this.a[0]}.`);
+  }
+  extractMin(steps, c){
+    if (!this.a.length){ this.snap(steps, 'Heap is empty.'); return; }
+    const m = this.a[0];
+    this.snap(steps, `The minimum ${m} is the root (index 0). Remove it.`, {0:'del'});
+    const last = this.a.pop();
+    if (this.a.length){
+      this.a[0] = last;
+      this.snap(steps, `Move the last item ${last} to the root.`, {0:'ok'});
+      this.siftDown(0, steps, c);
+    }
+    this.snap(steps, `Extracted ${m}.` + (this.a.length ? ` New min is ${this.a[0]}.` : ' Heap is empty.'));
+  }
+  merge(keys, steps, c){
+    this.snap(steps, `Merge with heap B = [${keys.join(', ')}]. A binary heap cannot link trees, so it copies B into the array...`, {}, keys);
+    const start = this.a.length;
+    this.a.push(...keys);
+    const hi = {}; for (let i = start; i < this.a.length; i++) hi[i] = 'in';
+    this.snap(steps, `Copied ${keys.length} keys to the end. Now rebuild the whole heap (heapify): sift down every parent, last to first.`, hi);
+    for (let i = (this.a.length >> 1) - 1; i >= 0; i--) this.siftDown(i, steps, c);
+    this.snap(steps, `Merge done: O(n + m) work. Min is ${this.a[0]}.`);
+  }
+}
+
+let NODE_ID = 1;
+class VisBinomialHeap {
+  constructor(){ this.roots = []; }   // sorted by degree, increasing
+  static clone(t){ return {id:t.id, key:t.key, deg:t.deg, ch:t.ch.map(VisBinomialHeap.clone)}; }
+  snap(steps, msg, hi = {}, extra = null, list = null){
+    steps.push({roots: (list || this.roots).map(VisBinomialHeap.clone), extra: extra ? extra.map(VisBinomialHeap.clone) : null, hi, msg});
+  }
+  // Union of the current root list with list b; records every link.
+  union(b, steps, c, label){
+    const a = this.roots; const m = [];
+    let i = 0, j = 0;
+    while (i < a.length && j < b.length) m.push(a[i].deg <= b[j].deg ? a[i++] : b[j++]);
+    while (i < a.length) m.push(a[i++]); while (j < b.length) m.push(b[j++]);
+    const inIds = {}; const mark = t => { inIds[t.id] = 'in'; t.ch.forEach(mark); }; b.forEach(mark);
+    if (b.length) this.snap(steps, `${label} Merge both root lists, sorted by order: ${m.map(t => 'B'+t.deg).join(', ')}.`, inIds, null, m);
+    let k = 0;
+    while (k < m.length - 1){
+      const x = m[k], y = m[k+1];
+      if (x.deg !== y.deg || (k + 2 < m.length && m[k+2].deg === x.deg)){ k++; continue; }
+      c.cmp++; c.link++;
+      const d = x.deg;
+      this.snap(steps, `Two B${d} trees (roots ${x.key} and ${y.key}). Link them into one B${d+1}.`, {[x.id]:'cmp',[y.id]:'cmp'}, null, m);
+      let root, child;
+      if (x.key <= y.key){ root = x; child = y; m.splice(k+1, 1); }
+      else { root = y; child = x; m.splice(k, 1); }
+      root.ch.unshift(child); root.deg++;
+      this.snap(steps, `${root.key} ≤ ${child.key}, so ${child.key}'s tree becomes the leftmost child of ${root.key}. Now a B${d+1}.`, {[root.id]:'ok',[child.id]:'ok'}, null, m);
+    }
+    this.roots = m;
+  }
+  bits(){ let n = 0; this.roots.forEach(t => n += 1 << t.deg); return n; }
+  insert(k, steps, c){
+    const node = {id: NODE_ID++, key: k, deg: 0, ch: []};
+    this.snap(steps, `Insert ${k}: make a one-node tree B0 and merge it in (like adding 1 to a binary number).`, {[node.id]:'in'}, [node]);
+    this.union([node], steps, c, '');
+    this.snap(steps, `Done. Roots: ${this.roots.map(t=>'B'+t.deg).join(', ')}.`);
+  }
+  extractMin(steps, c){
+    if (!this.roots.length){ this.snap(steps, 'Heap is empty.'); return; }
+    let mi = 0;
+    for (let i = 1; i < this.roots.length; i++){ c.cmp++; if (this.roots[i].key < this.roots[mi].key) mi = i; }
+    const hi = {}; this.roots.forEach(t => hi[t.id] = 'cmp'); hi[this.roots[mi].id] = 'del';
+    const mn = this.roots[mi];
+    this.snap(steps, `Scan the ${this.roots.length} root(s): the minimum is ${mn.key} (root of a B${mn.deg}).`, hi);
+    this.roots.splice(mi, 1);
+    const kids = mn.ch.slice().reverse();   // now increasing order
+    this.snap(steps, `Remove ${mn.key}. Its ${kids.length} children (${kids.map(t=>'B'+t.deg).join(', ') || 'none'}) become a second heap, shown below.`, {}, kids);
+    this.union(kids, steps, c, 'Union:');
+    this.snap(steps, `Extracted ${mn.key}.` + (this.roots.length ? ` Roots: ${this.roots.map(t=>'B'+t.deg).join(', ')}.` : ' Heap is empty.'));
+  }
+  merge(keys, steps, c){
+    // build heap B quietly, then show the union step by step
+    const B = new VisBinomialHeap(); const dummy = [], dc = {cmp:0, swap:0, link:0};
+    keys.forEach(k => B.insert(k, dummy, dc));
+    this.snap(steps, `Merge with heap B = [${keys.join(', ')}] (trees ${B.roots.map(t=>'B'+t.deg).join(', ')}, shown below).`, {}, B.roots);
+    this.union(B.roots, steps, c, 'Union:');
+    this.snap(steps, `Merge done: only O(log n) links. Roots: ${this.roots.map(t=>'B'+t.deg).join(', ')}.`);
+  }
+}
+
+// ===================================================================
+// Drawing
+// ===================================================================
+const NS = 'http://www.w3.org/2000/svg';
+const FILL = {cmp:'#ffe08a', ok:'#b7ebc6', del:'#f8b4b4', in:'#eef1f5'};
+function el(tag, attrs, parent){ const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; }
+function nodeCircle(g, x, y, key, cls, stroke){
+  el('circle', {cx:x, cy:y, r:17, fill: FILL[cls] || '#fff', stroke: stroke, 'stroke-width': 2, 'stroke-dasharray': cls === 'in' ? '4 3' : ''}, g);
+  const t = el('text', {x:x, y:y+5, 'text-anchor':'middle', 'font-size':14, 'font-weight':600, fill:'#191919'}, g); t.textContent = key;
+}
+
+function drawBinary(container, s){
+  container.innerHTML = '';
+  const a = s.arr, n = a.length;
+  const levels = n ? Math.floor(Math.log2(n)) + 1 : 1;
+  const leafSlots = Math.max(2 ** (levels - 1), 4);
+  const W = Math.max(leafSlots * 46, 600), treeH = levels * 70 + 20;
+  const cell = Math.min(44, (W - 20) / Math.max(n, 1));
+  const H = treeH + 80;
+  const svg = el('svg', {viewBox: `0 0 ${W} ${H}`, preserveAspectRatio: 'xMidYMid meet'}, container);
+  const pos = i => { const d = Math.floor(Math.log2(i + 1)), p = i + 1 - 2 ** d; return [(p + 0.5) * W / 2 ** d, d * 70 + 35]; };
+  for (let i = 1; i < n; i++){ const [x1,y1] = pos(i), [x2,y2] = pos((i-1)>>1); el('line', {x1, y1, x2, y2, stroke:'#c5cad1', 'stroke-width':2}, svg); }
+  for (let i = 0; i < n; i++){ const [x,y] = pos(i); nodeCircle(svg, x, y, a[i], s.hi[i], 'var(--bin)'); }
+  if (!n){ const t = el('text', {x:W/2, y:treeH/2, 'text-anchor':'middle', fill:'#999', 'font-size':16}, svg); t.textContent = 'empty'; }
+  // array strip
+  const x0 = (W - cell * n) / 2, y0 = treeH + 10;
+  const lab = el('text', {x: 10, y: y0 - 2, 'font-size': 12, fill: '#5f6368'}, svg); lab.textContent = 'array:';
+  for (let i = 0; i < n; i++){
+    el('rect', {x: x0 + i*cell, y: y0 + 6, width: cell - 2, height: 34, rx: 4, fill: FILL[s.hi[i]] || '#fff', stroke: '#257de0', 'stroke-width': 1.5}, svg);
+    const t = el('text', {x: x0 + i*cell + (cell-2)/2, y: y0 + 28, 'text-anchor':'middle', 'font-size': Math.min(14, cell*0.38), 'font-weight':600}, svg); t.textContent = a[i];
+    const ti = el('text', {x: x0 + i*cell + (cell-2)/2, y: y0 + 54, 'text-anchor':'middle', 'font-size': 10, fill:'#5f6368'}, svg); ti.textContent = i;
+  }
+}
+
+function layoutTree(t, x0, depth, out, edges){
+  // returns width in units; children drawn left to right (highest order first)
+  if (!t.ch.length){ out.push({t, x: x0 + 0.5, d: depth}); return 1; }
+  let w = 0; const childPos = [];
+  t.ch.forEach(c => { const before = out.length; const cw = layoutTree(c, x0 + w, depth + 1, out, edges); childPos.push(out.find((o, idx) => idx >= before && o.t === c)); w += cw; });
+  const me = {t, x: childPos[0].x, d: depth};   // root sits above its leftmost child (classic drawing)
+  out.push(me); childPos.forEach(cp => edges.push([me, cp]));
+  return w;
+}
+function forestHeight(list){ const h = t => 1 + Math.max(0, ...t.ch.map(h)); return list.length ? Math.max(...list.map(h)) : 0; }
+
+function drawBinomial(container, s){
+  container.innerHTML = '';
+  const U = 42, LV = 62;
+  const rows = [{list: s.roots, label: null}]; if (s.extra) rows.push({list: s.extra, label: 'second heap (being merged in)'});
+  let layouts = [], totalW = 0, y = 30;
+  rows.forEach(r => {
+    let x = 0; const out = [], edges = [], labels = [];
+    r.list.forEach(t => { const w = layoutTree(t, x, 0, out, edges); labels.push({x: x, w, deg: t.deg}); x += w + 0.6; });
+    const h = forestHeight(r.list);
+    layouts.push({out, edges, labels, y, r}); totalW = Math.max(totalW, x);
+    y += Math.max(h, 1) * LV + 46;
+  });
+  const W = Math.max(totalW * U + 30, 600), H = y;
+  const svg = el('svg', {viewBox: `0 0 ${W} ${H}`, preserveAspectRatio: 'xMidYMid meet'}, container);
+  layouts.forEach((L, ri) => {
+    const ox = 15, oy = L.y + 14;
+    if (L.r.label){ el('line', {x1: 10, x2: W - 10, y1: L.y - 22, y2: L.y - 22, stroke: '#e3e5e8', 'stroke-dasharray': '5 4'}, svg); const t = el('text', {x: 12, y: L.y - 6, 'font-size': 12, fill:'#5f6368'}, svg); t.textContent = L.r.label; }
+    const X = o => ox + o.x * U, Y = o => oy + o.d * LV + (L.r.label ? 14 : 0);
+    L.labels.forEach(l => { const t = el('text', {x: ox + l.x * U + U/2, y: oy - 22 + (L.r.label ? 14 : 0), 'text-anchor':'middle', 'font-size': 12, 'font-weight':700, fill:'#f47230'}, svg); t.textContent = 'B' + l.deg; });
+    L.edges.forEach(([p, c]) => el('line', {x1: X(p), y1: Y(p), x2: X(c), y2: Y(c), stroke: '#c5cad1', 'stroke-width': 2}, svg));
+    // root list arrows
+    for (let i = 0; i + 1 < L.labels.length; i++){
+      const a = L.labels[i], b = L.labels[i+1];
+      el('line', {x1: ox + a.x*U + U/2 + 18, y1: oy + (L.r.label?14:0), x2: ox + b.x*U + U/2 - 20, y2: oy + (L.r.label?14:0), stroke: '#f47230', 'stroke-width': 1.5, 'stroke-dasharray': '3 3'}, svg);
+    }
+    L.out.forEach(o => nodeCircle(svg, X(o), Y(o), o.t.key, s.hi[o.t.id], 'var(--bnm)'));
+    if (!L.out.length && ri === 0){ const t = el('text', {x: W/2, y: oy + 10, 'text-anchor':'middle', fill:'#999', 'font-size':16}, svg); t.textContent = 'empty'; }
+  });
+}
+
+// ===================================================================
+// Player: both panels advance together, one step per tick
+// ===================================================================
+const bh = new VisBinaryHeap(), bn = new VisBinomialHeap();
+const P = [
+  {steps: [], idx: 0, c: {cmp:0, swap:0, link:0}, total: {cmp:0, swap:0, link:0}, draw: drawBinary, view: 'v0', msg: 'msg0', st: 'st0', x: 'x0'},
+  {steps: [], idx: 0, c: {cmp:0, swap:0, link:0}, total: {cmp:0, swap:0, link:0}, draw: drawBinomial, view: 'v1', msg: 'msg1', st: 'st1', x: 'x1'}
+];
+let playing = true, timer = null;
+
+function show(p, i){
+  const s = p.steps[i]; if (!s) return;
+  p.draw(document.getElementById(p.view), s);
+  document.getElementById(p.msg).textContent = s.msg;
+  const binomial = p === P[1];
+  const work = binomial ? `<span>whole operation: <b>${p.c.cmp}</b> comparisons, <b>${p.c.link}</b> links</span>` : `<span>whole operation: <b>${p.c.cmp}</b> comparisons, <b>${p.c.swap}</b> swaps</span>`;
+  document.getElementById(p.st).innerHTML = `<span>step <b>${i+1}</b> / ${p.steps.length}</span>${work}`;
+  if (binomial){
+    const n = s.roots.reduce((a, t) => a + (1 << t.deg), 0);
+    const degs = s.roots.map(t => t.deg), dup = new Set(degs).size !== degs.length;
+    document.getElementById(p.x).innerHTML = !n ? '' : dup
+      ? `Union in progress: two trees of the same order still exist, so they will be linked (like a carry in binary addition).`
+      : `n = <b>${n}</b> = <code>${n.toString(2)}</code> in binary → one tree for each 1-bit: ${s.roots.map(t => 'B'+t.deg).join(', ')}`;
+  } else {
+    const n = s.arr.length;
+    document.getElementById(p.x).innerHTML = n ? `n = <b>${n}</b>, height = ${Math.floor(Math.log2(n))}. Node i: parent <code>(i−1)/2</code>, children <code>2i+1</code>, <code>2i+2</code>` : '';
+  }
+}
+function tick(){
+  let moved = false;
+  P.forEach(p => { if (p.idx < p.steps.length - 1){ p.idx++; moved = true; } show(p, p.idx); });
+  if (!moved) stopTimer();
+}
+function delay(){ return 1300 - document.getElementById('speed').value * 120; }
+function startTimer(){ stopTimer(); if (playing) timer = setInterval(tick, delay()); }
+function stopTimer(){ if (timer) clearInterval(timer); timer = null; }
+document.getElementById('speed').oninput = () => { if (timer) startTimer(); };
+document.getElementById('btnPlay').onclick = e => { playing = !playing; e.target.textContent = playing ? 'Pause' : 'Play'; playing ? startTimer() : stopTimer(); };
+document.getElementById('btnStep').onclick = () => { stopTimer(); tick(); };
+document.getElementById('btnEnd').onclick = () => { stopTimer(); P.forEach(p => { p.idx = p.steps.length - 1; show(p, p.idx); }); };
+
+function run(op){
+  const sizeNow = bh.a.length;
+  P.forEach(p => { p.steps = []; p.idx = 0; p.c = {cmp:0, swap:0, link:0}; });
+  op(bh, P[0].steps, P[0].c, bn, P[1].steps, P[1].c);
+  P.forEach(p => show(p, 0));
+  startTimer();
+}
+function quick(keys){   // instant (no animation) inserts, used by demo and +5
+  P.forEach(p => { p.steps = []; p.idx = 0; p.c = {cmp:0, swap:0, link:0}; });
+  keys.forEach(k => { bh.insert(k, P[0].steps, P[0].c); bn.insert(k, P[1].steps, P[1].c); });
+  P.forEach(p => { p.idx = p.steps.length - 1; p.steps[p.idx].msg = `Inserted ${keys.length} keys: ${keys.join(', ')}. ` + p.steps[p.idx].msg; show(p, p.idx); });
+}
+const rnd = () => Math.floor(Math.random() * 99) + 1;
+const LIMIT = 40;
+let ENGINE = 'js', HEAP_SIZE = 0;
+function tooBig(extra){ if (HEAP_SIZE + extra > LIMIT){ document.getElementById('hint').textContent = `The visualizer holds up to ${LIMIT} keys so the trees stay readable. Extract or clear first.`; return true; } return false; }
+
+// ---- C++ engine: every button calls the real C++ heaps through the local server ----
+async function cppOp(params, animate = true){
+  stopTimer();
+  const res = await fetch('/api/op?' + params).then(r => r.json());
+  HEAP_SIZE = res.size;
+  P[0].steps = res.binary.steps;   P[0].c = {cmp: res.binary.cmp, swap: res.binary.swap, link: 0};
+  P[1].steps = res.binomial.steps; P[1].c = {cmp: res.binomial.cmp, swap: 0, link: res.binomial.link};
+  P.forEach(p => { p.idx = animate ? 0 : p.steps.length - 1; show(p, p.idx); });
+  if (animate) startTimer();
+}
+// ---- JavaScript copy: same algorithms, used when the page is opened as a plain file ----
+function jsOp(op){ run(op); HEAP_SIZE = bh.a.length; }
+function jsQuick(keys){ quick(keys); HEAP_SIZE = bh.a.length; }
+function jsClear(){ clearAll(); HEAP_SIZE = 0; }
+
+const ops = {
+  insert: k   => ENGINE === 'cpp' ? cppOp('type=insert&key=' + k) : jsOp((a, sa, ca, b, sb, cb) => { a.insert(k, sa, ca); b.insert(k, sb, cb); }),
+  many:   ks  => ENGINE === 'cpp' ? cppOp('type=insertMany&keys=' + encodeURIComponent(ks.join(',')), false) : jsQuick(ks),
+  extract: () => ENGINE === 'cpp' ? cppOp('type=extract') : jsOp((a, sa, ca, b, sb, cb) => { a.extractMin(sa, ca); b.extractMin(sb, cb); }),
+  merge:  ks  => ENGINE === 'cpp' ? cppOp('type=merge&keys=' + encodeURIComponent(ks.join(','))) : jsOp((a, sa, ca, b, sb, cb) => { a.merge(ks, sa, ca); b.merge(ks, sb, cb); }),
+  clear:  ()  => ENGINE === 'cpp' ? cppOp('type=clear', false) : (stopTimer(), jsClear()),
+  demo:   ()  => ENGINE === 'cpp' ? cppOp('type=demo', false) : (stopTimer(), jsClear(), jsQuick([41, 7, 23, 15, 3, 30, 12, 9, 50, 1, 18, 27, 5])),
+};
+
+document.getElementById('btnIns').onclick = () => { if (tooBig(1)) return; ops.insert(parseInt(document.getElementById('key').value) || 0); };
+document.getElementById('btnRnd').onclick = () => { if (tooBig(1)) return; ops.insert(rnd()); };
+document.getElementById('btnRnd5').onclick = () => { if (tooBig(5)) return; ops.many([rnd(), rnd(), rnd(), rnd(), rnd()]); };
+document.getElementById('btnExt').onclick = () => ops.extract();
+document.getElementById('btnMerge').onclick = () => {
+  const m = Math.max(1, Math.min(20, parseInt(document.getElementById('mk').value) || 5)); if (tooBig(m)) return;
+  ops.merge(Array.from({length: m}, rnd));
+};
+function clearAll(){ bh.a = []; bn.roots = []; P.forEach(p => { p.steps = []; p.idx = 0; p.c = {cmp:0,swap:0,link:0}; }); P[0].steps.push({arr: [], hi: {}, msg: 'Empty heap.'}); P[1].steps.push({roots: [], extra: null, hi: {}, msg: 'Empty heap.'}); P.forEach(p => show(p, 0)); }
+document.getElementById('btnClear').onclick = () => ops.clear();
+document.getElementById('btnDemo').onclick = () => ops.demo();
+ops.demo();   // start with the 13-key demo (JavaScript copy until the C++ engine answers)
+
+// Is the page being served by the C++ program?
+fetch('/api/ping').then(r => r.json()).then(j => {
+  if (!j || j.engine !== 'C++') return;
+  ENGINE = 'cpp';
+  const e = document.getElementById('engine'); e.textContent = 'Running on the C++ engine'; e.classList.add('cpp');
+  document.getElementById('btnStop').style.display = 'inline-block';
+  document.querySelectorAll('.cppOnly').forEach(b => b.style.display = 'inline-block');
+  document.getElementById('hint').textContent = 'Every step below is recorded by the C++ code (BinaryHeap.h / BinomialHeap.h).';
+  ops.demo();
+}).catch(() => {});
+document.getElementById('btnStop').onclick = () => {
+  fetch('/api/quit').catch(() => {});
+  ENGINE = 'js';
+  const e = document.getElementById('engine'); e.textContent = 'C++ server stopped: you can close this tab'; e.classList.remove('cpp');
+  document.getElementById('btnStop').style.display = 'none';
+  document.querySelectorAll('.cppOnly').forEach(b => b.style.display = 'none');
+};
+
+// ===================================================================
+// Benchmark heaps (fast versions, no step recording)
+// ===================================================================
+class BinaryHeap {
+  constructor(items){ this.a = items ? items.slice() : []; if (items) this.build(); }
+  get size(){ return this.a.length; }
+  findMin(){ return this.a[0]; }
+  insert(k){ const a = this.a; let i = a.length; a.push(k); while (i > 0){ const p = (i - 1) >> 1; if (a[i] < a[p]){ const t = a[i]; a[i] = a[p]; a[p] = t; i = p; } else break; } }
+  down(i){ const a = this.a, n = a.length; while (true){ const l = 2*i+1, r = l+1; let s = i; if (l < n && a[l] < a[s]) s = l; if (r < n && a[r] < a[s]) s = r; if (s === i) return; const t = a[i]; a[i] = a[s]; a[s] = t; i = s; } }
+  extractMin(){ const a = this.a, m = a[0], last = a.pop(); if (a.length){ a[0] = last; this.down(0); } return m; }
+  build(){ for (let i = (this.a.length >> 1) - 1; i >= 0; i--) this.down(i); }
+  merge(o){ for (const k of o.a) this.a.push(k); o.a = []; this.build(); }
+}
+class BNode { constructor(k){ this.key = k; this.deg = 0; this.child = null; this.sib = null; } }
+class BinomialHeap {
+  constructor(){ this.head = null; this.n = 0; }
+  get size(){ return this.n; }
+  static union(a, b){
+    let h = null, tail = null;
+    while (a && b){ let t; if (a.deg <= b.deg){ t = a; a = a.sib; } else { t = b; b = b.sib; } if (tail) tail.sib = t; else h = t; tail = t; }
+    const rest = a || b; if (tail) tail.sib = rest; else h = rest;
+    if (!h) return null;
+    let prev = null, x = h, next = x.sib;
+    while (next){
+      if (x.deg !== next.deg || (next.sib && next.sib.deg === x.deg)){ prev = x; x = next; }
+      else if (x.key <= next.key){ x.sib = next.sib; next.sib = x.child; x.child = next; x.deg++; }
+      else { if (prev) prev.sib = next; else h = next; x.sib = next.child; next.child = x; next.deg++; x = next; }
+      next = x.sib;
+    }
+    return h;
+  }
+  insert(k){ this.head = BinomialHeap.union(this.head, new BNode(k)); this.n++; }
+  findMin(){ let b = this.head; for (let r = b.sib; r; r = r.sib) if (r.key < b.key) b = r; return b.key; }
+  extractMin(){
+    let mp = null, m = this.head, p = this.head;
+    for (let r = m.sib; r; p = r, r = r.sib) if (r.key < m.key){ m = r; mp = p; }
+    if (mp) mp.sib = m.sib; else this.head = m.sib;
+    let rev = null, c = m.child; while (c){ const nx = c.sib; c.sib = rev; rev = c; c = nx; }
+    this.head = BinomialHeap.union(this.head, rev); this.n--; return m.key;
+  }
+  merge(o){ this.head = BinomialHeap.union(this.head, o.head); this.n += o.n; o.head = null; o.n = 0; }
+}
+
+function rng(seed){ return () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed; }; }
+function keysOf(n, seed){ const r = rng(seed); const v = new Array(n); for (let i = 0; i < n; i++) v[i] = r() % 1000000000; return v; }
+function med(v){ v.sort((a, b) => a - b); return v[v.length >> 1]; }
+let K = 1;   // how many copies of the operation are timed together (browser timers are coarse)
+function timeIt(setup, work){
+  const ctxs = []; for (let i = 0; i < K; i++) ctxs.push(setup());
+  const t = performance.now(); for (const c of ctxs) work(c); const dt = performance.now() - t;
+  return dt / K;
+}
+let SINK = 0;
+
+const OPS = ['Insert n', 'FindMin x n', 'ExtractMin x n', 'Merge two heaps', 'Mixed workload'];
+const OP_NOTE = {
+  'Insert n': 'Insert n random keys one by one',
+  'FindMin x n': 'Call find-min n times on a full heap',
+  'ExtractMin x n': 'Extract-min until the heap is empty (heap sort)',
+  'Merge two heaps': 'Merge two heaps of n keys each (only the merge is timed)',
+  'Mixed workload': 'n operations: about 2/3 insert, 1/3 extract-min'
+};
+function benchOne(op, n, reps){
+  const keys = keysOf(n, 2026), keys2 = keysOf(n, 2027);
+  const A = [], B = [];
+  K = Math.max(1, Math.round((op === 'Merge two heaps' ? 2000000 : 200000) / n));
+  if (op === 'FindMin x n') K = Math.max(1, Math.round(5000000 / n));
+  for (let r = 0; r < reps; r++){
+    if (op === 'Insert n'){
+      A.push(timeIt(() => new BinaryHeap(), h => { for (const k of keys) h.insert(k); }));
+      B.push(timeIt(() => new BinomialHeap(), h => { for (const k of keys) h.insert(k); }));
+    } else if (op === 'FindMin x n'){
+      const h1 = new BinaryHeap(keys), h2 = new BinomialHeap(); for (const k of keys) h2.insert(k);
+      A.push(timeIt(() => h1, h => { let s = 0; for (let i = 0; i < n; i++) s += h.findMin(); SINK += s; }));
+      B.push(timeIt(() => h2, h => { let s = 0; for (let i = 0; i < n; i++) s += h.findMin(); SINK += s; }));
+    } else if (op === 'ExtractMin x n'){
+      A.push(timeIt(() => { const h = new BinaryHeap(); for (const k of keys) h.insert(k); return h; }, h => { let s = 0; while (h.size) s += h.extractMin(); SINK += s; }));
+      B.push(timeIt(() => { const h = new BinomialHeap(); for (const k of keys) h.insert(k); return h; }, h => { let s = 0; while (h.size) s += h.extractMin(); SINK += s; }));
+    } else if (op === 'Merge two heaps'){
+      A.push(timeIt(() => [new BinaryHeap(keys), new BinaryHeap(keys2)], ([a, b]) => a.merge(b)));
+      B.push(timeIt(() => { const a = new BinomialHeap(), b = new BinomialHeap(); for (const k of keys) a.insert(k); for (const k of keys2) b.insert(k); return [a, b]; }, ([a, b]) => a.merge(b)));
+    } else {
+      const r2 = rng(5); const ops = Array.from({length: n}, () => r2() % 3 === 0);
+      const mixed = h => { let s = 0; for (let i = 0; i < n; i++){ if (!ops[i] || !h.size) h.insert(keys[i]); else s += h.extractMin(); } SINK += s; };
+      A.push(timeIt(() => new BinaryHeap(), mixed));
+      B.push(timeIt(() => new BinomialHeap(), mixed));
+    }
+  }
+  const res = {operation: op, n, binary_ms: med(A), binomial_ms: med(B)};
+  const floor = 0.1 / K;   // below this the browser clock cannot measure
+  ['binary_ms', 'binomial_ms'].forEach(k => { if (res[k] < floor){ res[k] = floor; res[k.replace('_ms', '_lt')] = true; } });
+  return res;
+}
+
+let JS_RESULTS = [], SRC = 'cpp';
+document.querySelectorAll('#srcSeg button').forEach(b => b.onclick = () => { SRC = b.dataset.src; document.querySelectorAll('#srcSeg button').forEach(x => x.classList.toggle('on', x === b)); renderBench(); });
+document.getElementById('btnRun').onclick = async () => {
+  const sizes = [...document.querySelectorAll('.sz:checked')].map(x => +x.value);
+  if (!sizes.length) return;
+  const btn = document.getElementById('btnRun'); btn.disabled = true;
+  JS_RESULTS = []; SRC = 'js'; document.querySelectorAll('#srcSeg button').forEach(x => x.classList.toggle('on', x.dataset.src === 'js'));
+  const total = sizes.length * OPS.length; let done = 0;
+  for (const n of sizes) for (const op of OPS){
+    document.getElementById('prog').textContent = `Running ${op} at n = ${n.toLocaleString()} (${++done}/${total})...`;
+    await new Promise(r => setTimeout(r, 30));
+    benchOne(op, n, 1);                       // warm-up run (lets the JIT compile), not counted
+    JS_RESULTS.push(benchOne(op, n, n >= 1000000 ? 3 : 5));
+    renderBench();
+  }
+  document.getElementById('prog').textContent = 'Done.';
+  btn.disabled = false;
+};
+document.getElementById('btnRunCpp').onclick = async () => {
+  const sizes = [...document.querySelectorAll('.sz:checked')].map(x => +x.value);
+  if (!sizes.length) return;
+  const btn = document.getElementById('btnRunCpp'); btn.disabled = true;
+  document.getElementById('prog').textContent = `Running in C++ for n = ${sizes.map(fmtN).join(', ')}... (1M takes about a minute)`;
+  try {
+    CPP_RESULTS = await fetch('/api/bench?reps=5&sizes=' + sizes.join(',')).then(r => r.json());
+    SRC = 'cpp'; document.querySelectorAll('#srcSeg button').forEach(x => x.classList.toggle('on', x.dataset.src === 'cpp'));
+    document.getElementById('prog').textContent = 'Done. Results from the C++ code just now (also saved to results.json).';
+    renderBench();
+  } catch (e) { document.getElementById('prog').textContent = 'The C++ server did not answer.'; }
+  btn.disabled = false;
+};
+document.getElementById('btnTests').onclick = async () => {
+  const out = document.getElementById('testOut'); out.style.display = 'block'; out.textContent = 'Running the C++ correctness tests...';
+  try { const r = await fetch('/api/tests').then(r => r.json()); out.textContent = r.output.trim(); }
+  catch (e) { out.textContent = 'The C++ server did not answer.'; }
+};
+document.getElementById('fileIn').onchange = e => {
+  const f = e.target.files[0]; if (!f) return;
+  f.text().then(t => { try { CPP_RESULTS = JSON.parse(t); SRC = 'cpp'; document.querySelectorAll('#srcSeg button').forEach(x => x.classList.toggle('on', x.dataset.src === 'cpp')); renderBench(); } catch (err) { alert('Not a valid results.json'); } });
+};
+
+// ===================================================================
+// Charts (SVG, log-log): blue = binary heap, orange = binomial heap
+// ===================================================================
+const fmtMs = v => v >= 100 ? v.toFixed(0) + ' ms' : v >= 1 ? v.toFixed(2) + ' ms' : v >= 0.01 ? v.toFixed(3) + ' ms' : v >= 0.001 ? (v * 1000).toFixed(1) + ' µs' : (v * 1e6).toFixed(0) + ' ns';
+const fmtV = (r, k) => (r[k.replace('_ms', '_lt')] ? '< ' : '') + fmtMs(r[k]);
+const axisLab = e => { const u = [['ns', -6], ['µs', -3], ['ms', 0], ['s', 3]]; for (const [name, b] of u) if (e < b + 3) return (10 ** (e - b)).toString() + ' ' + name; return '1000 s'; };
+const fmtN = n => n >= 1e6 ? (n / 1e6) + 'M' : n >= 1e3 ? (n / 1e3) + 'K' : '' + n;
+const tip = document.getElementById('tip');
+
+function lineChart(rows){
+  const W = 460, H = 250, m = {l: 60, r: 70, t: 14, b: 34};
+  const ns = [...new Set(rows.map(r => r.n))].sort((a, b) => a - b);
+  const vals = rows.flatMap(r => [r.binary_ms, r.binomial_ms]).map(v => Math.max(v, 1e-5));
+  let lo = Math.floor(Math.log10(Math.min(...vals))), hi = Math.ceil(Math.log10(Math.max(...vals)));
+  if (hi === lo) hi++;
+  const x = n => ns.length === 1 ? (m.l + W - m.r) / 2 : m.l + (Math.log10(n) - Math.log10(ns[0])) / (Math.log10(ns[ns.length-1]) - Math.log10(ns[0])) * (W - m.l - m.r);
+  const y = v => m.t + (hi - Math.log10(Math.max(v, 1e-5))) / (hi - lo) * (H - m.t - m.b);
+  const svg = el('svg', {viewBox: `0 0 ${W} ${H}`});
+  for (let e = lo; e <= hi; e++){
+    el('line', {x1: m.l, x2: W - m.r, y1: y(10 ** e), y2: y(10 ** e), stroke: '#eceef1'}, svg);
+    const t = el('text', {x: m.l - 8, y: y(10 ** e) + 4, 'text-anchor': 'end', 'font-size': 11, fill: '#5f6368'}, svg); t.textContent = axisLab(e);
+  }
+  ns.forEach(n => { const t = el('text', {x: x(n), y: H - 12, 'text-anchor': 'middle', 'font-size': 11, fill: '#5f6368'}, svg); t.textContent = 'n = ' + fmtN(n); });
+  const series = [['binary_ms', '#257de0', 'Binary'], ['binomial_ms', '#f47230', 'Binomial']];
+  series.forEach(([k, col, name]) => {
+    const pts = ns.map(n => { const r = rows.find(r => r.n === n); return [x(n), y(r[k])]; });
+    el('polyline', {points: pts.map(p => p.join(',')).join(' '), fill: 'none', stroke: col, 'stroke-width': 2, 'stroke-linejoin': 'round'}, svg);
+    pts.forEach(p => el('circle', {cx: p[0], cy: p[1], r: 4.5, fill: col, stroke: '#fff', 'stroke-width': 2}, svg));
+    const last = pts[pts.length - 1];
+    const t = el('text', {x: last[0] + 9, y: last[1] + 4, 'font-size': 12, fill: '#191919'}, svg); t.textContent = name;
+  });
+  // nudge end labels apart if they collide
+  const labs = svg.querySelectorAll('text:not([text-anchor])');
+  if (labs.length === 2){ const a = +labs[0].getAttribute('y'), b = +labs[1].getAttribute('y'); if (Math.abs(a - b) < 14){ const mid = (a + b) / 2, up = a < b ? 0 : 1; labs[up].setAttribute('y', mid - 7); labs[1 - up].setAttribute('y', mid + 9); } }
+  // hover columns
+  ns.forEach((n, i) => {
+    const r = rows.find(r => r.n === n);
+    const half = ns.length > 1 ? (x(ns[1]) - x(ns[0])) / 2 : 60;
+    const hit = el('rect', {x: x(n) - half, y: m.t, width: half * 2, height: H - m.t - m.b, fill: 'transparent'}, svg);
+    hit.onmousemove = e => {
+      const ratio = r.binary_ms <= r.binomial_ms ? `Binary ${(r.binomial_ms / Math.max(r.binary_ms, 1e-9)).toFixed(1)}× faster` : `Binomial ${(r.binary_ms / Math.max(r.binomial_ms, 1e-9)).toFixed(1)}× faster`;
+      tip.innerHTML = `<b>n = ${n.toLocaleString()}</b><br><span style="color:#8ab8f0">●</span> Binary: ${fmtV(r, 'binary_ms')}<br><span style="color:#f7a37a">●</span> Binomial: ${fmtV(r, 'binomial_ms')}<br>${ratio}`;
+      tip.style.display = 'block'; tip.style.left = (e.clientX + 14) + 'px'; tip.style.top = (e.clientY + 10) + 'px';
+    };
+    hit.onmouseleave = () => tip.style.display = 'none';
+  });
+  return svg;
+}
+
+function renderBench(){
+  const data = SRC === 'cpp' ? CPP_RESULTS : JS_RESULTS;
+  document.getElementById('srcNote').textContent = SRC === 'cpp'
+    ? (ENGINE === 'cpp' ? 'Showing C++ benchmark results (median of 5 runs). Press Run in C++ to measure again on this computer.' : 'Showing the C++ benchmark (g++ -O2, median of 5 runs). Run the program and choose 1 to measure live, or load a results.json.')
+    : (JS_RESULTS.length ? 'Showing results measured in this browser with the JavaScript versions of the same heaps. Absolute times differ from C++, but the pattern is the same.' : 'No browser results yet. Choose sizes and press Run benchmark.');
+  const charts = document.getElementById('charts'); charts.innerHTML = '';
+  const tiles = document.getElementById('tiles'); tiles.innerHTML = '';
+  const table = document.getElementById('resTable'); table.innerHTML = '';
+  if (!data.length) return;
+  const maxN = Math.max(...data.map(r => r.n));
+  const at = op => data.find(r => r.operation === op && r.n === maxN);
+  const mk = (big, t, col) => { const d = document.createElement('div'); d.className = 'card tile'; d.innerHTML = `<div class="big" style="color:${col}">${big}</div><div class="t">${t}</div>`; tiles.appendChild(d); };
+  const mg = at('Merge two heaps'), ex = at('ExtractMin x n'), ins = at('Insert n');
+  if (mg) mk(`${mg.binomial_lt ? '≥ ' : ''}${Math.round(mg.binary_ms / Math.max(mg.binomial_ms, 1e-9)).toLocaleString()}×`, `Binomial heap is faster at <b>merge</b> (n = ${fmtN(maxN)}): ${fmtV(mg, 'binomial_ms')} vs ${fmtMs(mg.binary_ms)}`, '#c4501a');
+  if (ex) mk(`${(ex.binomial_ms / ex.binary_ms).toFixed(1)}×`, `Binary heap is faster at <b>extract-min</b> (n = ${fmtN(maxN)}): ${fmtMs(ex.binary_ms)} vs ${fmtMs(ex.binomial_ms)}`, '#1d63b5');
+  if (ins) mk(`${(ins.binomial_ms / ins.binary_ms).toFixed(1)}×`, `Binary heap is faster at <b>insert</b> (n = ${fmtN(maxN)}): ${fmtMs(ins.binary_ms)} vs ${fmtMs(ins.binomial_ms)}`, '#1d63b5');
+  OPS.forEach(op => {
+    const rows = data.filter(r => r.operation === op); if (!rows.length) return;
+    const c = document.createElement('div'); c.className = 'card chart';
+    c.innerHTML = `<h3>${op}</h3><div class="note">${OP_NOTE[op]}</div>`;
+    c.appendChild(lineChart(rows)); charts.appendChild(c);
+  });
+  let h = '<tr><th>Operation</th><th>n</th><th style="text-align:right">Binary heap</th><th style="text-align:right">Binomial heap</th><th>Faster</th></tr>';
+  data.forEach(r => {
+    const bw = r.binary_ms <= r.binomial_ms, ratio = bw ? r.binomial_ms / Math.max(r.binary_ms, 1e-9) : r.binary_ms / Math.max(r.binomial_ms, 1e-9);
+    h += `<tr><td>${r.operation}</td><td>${r.n.toLocaleString()}</td><td class="num ${bw ? 'win' : ''}">${fmtV(r, 'binary_ms')}</td><td class="num ${bw ? '' : 'win'}">${fmtV(r, 'binomial_ms')}</td><td><span class="pill ${bw ? 'n' : 'g'}">${bw ? 'Binary' : 'Binomial'} ${(r.binary_lt || r.binomial_lt) ? '≥ ' : ''}${ratio.toFixed(1)}×</span></td></tr>`;
+  });
+  table.innerHTML = h;
+}
+</script>
+</body>
+</html>
