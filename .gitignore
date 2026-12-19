@@ -1,0 +1,6 @@
+*.o
+*.obj
+heaps
+heaps_asan
+bin/
+obj/
